@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gym Tracker Ultimate</title>
+    
+    <!-- PWA & Mobile Web App Meta -->
+    <meta name="theme-color" content="#0b0f19">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GymTracker">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2964/2964514.png">
+    
+    <!-- Inline Web App Manifest for Instant PWA Install -->
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Gym Tracker Ultimate","short_name":"GymTracker","start_url":".","display":"standalone","background_color":"#0b0f19","theme_color":"#0b0f19","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2964/2964514.png","sizes":"512x512","type":"image/png"}]}'>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti for PR Celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #f43f5e;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --purple: #a855f7;
+            --nav-height: 65px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 50%);
+            color: var(--text);
+            padding-bottom: calc(var(--nav-height) + 25px);
+            font-size: 16px;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 0;
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 100;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            color: var(--accent);
+            font-size: 1.3rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .install-btn {
+            background: linear-gradient(135deg, var(--accent), #0284c7);
+            color: #0b0f19;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .container {
+            padding: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stats Bar */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            padding: 12px 8px;
+            border-radius: 16px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .stat-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            font-weight: 600;
+        }
+
+        /* Rest Timer Bar */
+        .timer-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 16px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+        }
+
+        .timer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .timer-display {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--accent);
+            text-shadow: 0 0 12px var(--accent-glow);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-options {
+            display: flex;
+            gap: 8px;
+        }
+
+        .timer-btn {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border: 1px solid var(--card-border);
+            padding: 10px 4px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .timer-btn.timer-select-btn.active {
+            background: var(--accent);
+            color: #0b0f19;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .timer-btn.btn-start {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: rgba(56, 189, 248, 0.4);
+            color: var(--accent);
+        }
+
+        .timer-btn.btn-start:active {
+            background: var(--accent);
+            color: #0b0f19;
+        }
+
+        .timer-btn.btn-stop {
+            background: rgba(244, 63, 94, 0.15);
+            border-color: rgba(244, 63, 94, 0.3);
+            color: var(--danger);
+        }
+
+        .timer-btn.btn-stop:active {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        /* Custom Splits Header & Chips */
+        .splits-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .splits-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .splits-filter {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+            scrollbar-width: none;
+        }
+
+        .splits-filter::-webkit-scrollbar { display: none; }
+
+        .split-chip {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .split-chip.active {
+            background: var(--accent);
+            color: #0b0f19;
+            font-weight: 800;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .btn-add-split {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px dashed var(--accent);
+            color: var(--accent);
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-clear-splits {
+            background: rgba(244, 63, 94, 0.1);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            color: var(--danger);
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Modals UI */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #1e293b;
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 22px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            transform: translateY(15px);
+            transition: transform 0.25s ease;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0);
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 12px;
+        }
+
+        .modal-message {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .btn-modal {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .btn-modal-confirm { background: var(--accent); color: #0b0f19; }
+        .btn-modal-danger { background: var(--danger); color: #fff; }
+        .btn-modal-cancel { background: rgba(255, 255, 255, 0.08); color: var(--text-muted); }
+
+        /* Form Styling */
+        .exercise-form {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .form-group { margin-bottom: 16px; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            background: rgba(11, 15, 25, 0.6);
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .image-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .upload-btn {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: #fff;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .image-preview {
+            margin-top: 12px;
+            display: none;
+            text-align: center;
+        }
+
+        .image-preview img {
+            width: 100%;
+            max-height: 220px;
+            object-fit: cover;
+            border-radius: 14px;
+            border: 1px solid var(--accent);
+        }
+
+        button.btn-submit {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent);
+            color: #0b0f19;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: transform 0.15s;
+        }
+
+        button.btn-submit:active { transform: scale(0.98); }
+
+        /* Cards Layout */
+        .grid { display: flex; flex-direction: column; gap: 18px; }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .card-img {
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+            background: rgba(11, 15, 25, 0.8);
+        }
+
+        .card-body { padding: 18px; }
+
+        .card-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .day-tag {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent);
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .badges-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .weight-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 0.82rem;
+        }
+
+        .sets-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 0.82rem;
+        }
+
+        .volume-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(168, 85, 247, 0.15);
+            color: var(--purple);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 0.82rem;
+        }
+
+        .notes {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .chart-box {
+            background: rgba(11, 15, 25, 0.5);
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 12px;
+            height: 150px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .card-actions {
+            padding: 12px 18px;
+            background: rgba(11, 15, 25, 0.5);
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .btn-update { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .btn-delete { background: rgba(244, 63, 94, 0.2); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.3); }
+
+        /* Backup Controls */
+        .backup-box {
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+            margin-top: 24px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-backup {
+            flex: 1;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: #fff;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* Bottom Navigation Bar */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-height);
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: none;
+            border: none;
+            cursor: pointer;
+            gap: 4px;
+        }
+
+        .nav-item.active { color: var(--accent); }
+        .nav-icon { font-size: 1.3rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Gym Tracker Pro 🏋️‍♂️</h1>
+        <button class="install-btn" id="pwa-install-btn">📲 تنزيل التطبيق</button>
+    </header>
+
+    <div class="container">
+        
+        <!-- TAB 1: List Exercises -->
+        <div id="view-list" class="tab-content active">
+            
+            <!-- Quick Stats Bar -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total-exercises">0</div>
+                    <div class="stat-label">إجمالي التمارين</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-max-weight">0 كجم</div>
+                    <div class="stat-label">أعلى وزن 🏋️</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total-volume">0 كجم</div>
+                    <div class="stat-label">الحمل الإجمالي ⚡</div>
+                </div>
+            </div>
+
+            <!-- Rest Timer Bar -->
+            <div class="timer-container">
+                <div class="timer-header">
+                    <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700;">⏱️ مؤقت الراحة</span>
+                    <div class="timer-display" id="timer-display">01:00</div>
+                </div>
+                <div class="timer-options">
+                    <button class="timer-btn timer-select-btn" onclick="selectPresetTime(30, this)">30 ث</button>
+                    <button class="timer-btn timer-select-btn active" onclick="selectPresetTime(60, this)">60 ث</button>
+                    <button class="timer-btn timer-select-btn" onclick="selectPresetTime(90, this)">90 ث</button>
+                    <button class="timer-btn timer-select-btn" onclick="selectPresetTime(120, this)">120 ث</button>
+                    <button class="timer-btn btn-start" id="btn-toggle-timer" onclick="toggleTimer()">▶ بدء</button>
+                </div>
+            </div>
+
+            <!-- Custom Day Splits Header & Filter -->
+            <div class="splits-header">
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700;">أيام جدولك:</span>
+                <div class="splits-actions">
+                    <button class="btn-add-split" onclick="openAddSplitModal()">➕ إضافة يوم</button>
+                    <button class="btn-clear-splits" onclick="confirmResetSplits()">🗑️ إزالة الكل</button>
+                </div>
+            </div>
+            <div class="splits-filter" id="splits-filter-container"></div>
+
+            <!-- Search -->
+            <div style="margin-bottom: 18px;">
+                <input type="text" id="search-input" placeholder="🔍 ابحث عن تمرين..." oninput="renderExercises()">
+            </div>
+
+            <!-- Exercise Cards Display -->
+            <div class="grid" id="exercises-container"></div>
+
+            <!-- Backup & Restore -->
+            <div class="backup-box">
+                <button class="btn-backup" onclick="exportData()">💾 حفظ نسخة احتياطية</button>
+                <button class="btn-backup" onclick="document.getElementById('import-file').click()">📂 استرجاع بيانات</button>
+                <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importData(event)">
+            </div>
+        </div>
+
+        <!-- TAB 2: Add/Edit Exercise -->
+        <div id="view-add" class="tab-content">
+            <div class="exercise-form">
+                <h3 style="margin-bottom: 16px; font-size: 1.15rem; color: #fff;" id="form-title">إضافة تمرين جديد</h3>
+                <form id="gym-form">
+                    <input type="hidden" id="edit-id">
+                    
+                    <div class="form-group">
+                        <label>اسم التمرين / الجهاز</label>
+                        <input type="text" id="exercise-name" placeholder="مثال: بنش بريس مستوي (Bench Press)" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>يوم التمرين (اختر من جدولك)</label>
+                        <select id="exercise-split"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-row">
+                            <div>
+                                <label>الوزن (كجم)</label>
+                                <input type="number" id="exercise-weight" placeholder="50" step="0.5" required>
+                            </div>
+                            <div>
+                                <label>المجموعات</label>
+                                <input type="number" id="exercise-sets" placeholder="3" value="3">
+                            </div>
+                            <div>
+                                <label>العدات</label>
+                                <input type="number" id="exercise-reps" placeholder="10" value="10">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Image Pick Options -->
+                    <div class="form-group">
+                        <label>صورة الجهاز/التمرين</label>
+                        <input type="file" id="camera-input" accept="image/*" capture="environment" style="display: none;">
+                        <input type="file" id="gallery-input" accept="image/*" style="display: none;">
+
+                        <div class="image-options">
+                            <label for="camera-input" class="upload-btn">📷 تصوير</label>
+                            <label for="gallery-input" class="upload-btn">📁 المعرض</label>
+                        </div>
+
+                        <div class="image-preview" id="preview-box">
+                            <img id="img-preview" src="" alt="معاينة">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>ملاحظات</label>
+                        <textarea id="exercise-notes" rows="3" placeholder="مثال: تركيز على الحركة السلبية، كرسي رقم 2"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="submit-btn">حفظ التمرين</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="split-modal">
+        <div class="modal-card">
+            <div class="modal-title">إضافة يوم أو قسم جديد</div>
+            <input type="text" id="modal-split-input" placeholder="اسم اليوم (مثال: Push, أرجل، Day 1)">
+            <div class="modal-actions">
+                <button class="btn-modal btn-modal-confirm" onclick="submitNewSplit()">حفظ</button>
+                <button class="btn-modal btn-modal-cancel" onclick="closeModal('split-modal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-card">
+            <div class="modal-title" id="confirm-modal-title">تأكيد الإجراء</div>
+            <div class="modal-message" id="confirm-modal-msg">هل أنت تأكد من هذا الإجراء؟</div>
+            <div class="modal-actions">
+                <button class="btn-modal btn-modal-danger" id="confirm-modal-btn">تأكيد</button>
+                <button class="btn-modal btn-modal-cancel" onclick="closeModal('confirm-modal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="alert-modal">
+        <div class="modal-card">
+            <div class="modal-title" id="alert-modal-title">تنبيه</div>
+            <div class="modal-message" id="alert-modal-msg"></div>
+            <div class="modal-actions">
+                <button class="btn-modal btn-modal-confirm" onclick="closeModal('alert-modal')">حسناً</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" id="btn-tab-list" onclick="switchTab('list')">
+            <span class="nav-icon">🏋️‍♂️</span>
+            <span>التمارين</span>
+        </button>
+        <button class="nav-item" id="btn-tab-add" onclick="switchTab('add')">
+            <span class="nav-icon">➕</span>
+            <span>إضافة تمرين</span>
+        </button>
+    </nav>
+
+    <script>
+        let exercises = JSON.parse(localStorage.getItem('gym_exercises')) || [];
+        let userSplits = JSON.parse(localStorage.getItem('gym_splits')) || [];
+        let selectedImageBase64 = null;
+        let currentFilterSplit = 'الكل';
+        let chartInstances = {};
+        let onConfirmCallback = null;
+        let deferredPrompt;
+
+        // Timer Variables
+        let timerInterval = null;
+        let selectedSeconds = 60;
+        let remainingSeconds = 60;
+        let isTimerRunning = false;
+        let audioCtx = null;
+
+        const form = document.getElementById('gym-form');
+        const container = document.getElementById('exercises-container');
+        const cameraInput = document.getElementById('camera-input');
+        const galleryInput = document.getElementById('gallery-input');
+        const previewBox = document.getElementById('preview-box');
+        const imgPreview = document.getElementById('img-preview');
+
+        // PWA Installation Trigger
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installBtn = document.getElementById('pwa-install-btn');
+            installBtn.style.display = 'block';
+            installBtn.addEventListener('click', () => {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        installBtn.style.display = 'none';
+                    }
+                    deferredPrompt = null;
+                });
+            });
+        });
+
+        // Register Service Worker for Offline capability
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE_NAME = 'gym-tracker-v2';
+                self.addEventListener('install', (e) => {
+                    e.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./'])));
+                });
+                self.addEventListener('fetch', (e) => {
+                    e.respondWith(caches.match(e.request).then(res => res || fetch(e.request)));
+                });
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+        }
+
+        // Navigation
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            if (tabName === 'list') {
+                document.getElementById('view-list').classList.add('active');
+                document.getElementById('btn-tab-list').classList.add('active');
+            } else {
+                document.getElementById('view-add').classList.add('active');
+                document.getElementById('btn-tab-add').classList.add('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Modals
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function showCustomConfirm(title, message, callback) {
+            document.getElementById('confirm-modal-title').innerText = title;
+            document.getElementById('confirm-modal-msg').innerText = message;
+            onConfirmCallback = callback;
+            openModal('confirm-modal');
+        }
+
+        document.getElementById('confirm-modal-btn').addEventListener('click', () => {
+            if (onConfirmCallback) onConfirmCallback();
+            closeModal('confirm-modal');
+        });
+
+        function showCustomAlert(title, message) {
+            document.getElementById('alert-modal-title').innerText = title;
+            document.getElementById('alert-modal-msg').innerText = message;
+            openModal('alert-modal');
+        }
+
+        // Timer Logic
+        function selectPresetTime(seconds, btnElement) {
+            stopTimerLogic();
+            selectedSeconds = seconds;
+            remainingSeconds = seconds;
+            updateTimerDisplay(remainingSeconds);
+            document.querySelectorAll('.timer-select-btn').forEach(btn => btn.classList.remove('active'));
+            if (btnElement) btnElement.classList.add('active');
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) stopTimerLogic();
+            else startTimerLogic();
+        }
+
+        function startTimerLogic() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            if (remainingSeconds <= 0) remainingSeconds = selectedSeconds;
+            isTimerRunning = true;
+            const toggleBtn = document.getElementById('btn-toggle-timer');
+            toggleBtn.textContent = "🛑 إيقاف";
+            toggleBtn.classList.remove('btn-start');
+            toggleBtn.classList.add('btn-stop');
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                remainingSeconds--;
+                updateTimerDisplay(remainingSeconds);
+                if (remainingSeconds <= 0) {
+                    stopTimerLogic();
+                    document.getElementById('timer-display').textContent = "انتهى الوقت!";
+                    playAlertSignal();
+                }
+            }, 1000);
+        }
+
+        function stopTimerLogic() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            const toggleBtn = document.getElementById('btn-toggle-timer');
+            if (toggleBtn) {
+                toggleBtn.textContent = "▶ بدء";
+                toggleBtn.classList.remove('btn-stop');
+                toggleBtn.classList.add('btn-start');
+            }
+            remainingSeconds = selectedSeconds;
+            updateTimerDisplay(selectedSeconds);
+        }
+
+        function updateTimerDisplay(totalSeconds) {
+            const display = document.getElementById('timer-display');
+            if (!display) return;
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            display.textContent = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function playAlertSignal() {
+            if ("vibrate" in navigator) navigator.vibrate([400, 150, 400]);
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } catch (e) {}
+        }
+
+        // Splits
+        function renderSplitsUI() {
+            const filterContainer = document.getElementById('splits-filter-container');
+            const selectDropdown = document.getElementById('exercise-split');
+
+            filterContainer.innerHTML = `<button class="split-chip ${currentFilterSplit === 'الكل' ? 'active' : ''}" onclick="filterBySplit('الكل', this)">الكل</button>`;
+            
+            userSplits.forEach(split => {
+                const isActive = currentFilterSplit === split ? 'active' : '';
+                filterContainer.innerHTML += `<button class="split-chip ${isActive}" onclick="filterBySplit('${split}', this)">${split}</button>`;
+            });
+
+            selectDropdown.innerHTML = '';
+            if (userSplits.length === 0) selectDropdown.innerHTML = `<option value="عام">عام</option>`;
+            else userSplits.forEach(split => selectDropdown.innerHTML += `<option value="${split}">${split}</option>`);
+        }
+
+        function openAddSplitModal() {
+            const input = document.getElementById('modal-split-input');
+            input.value = '';
+            openModal('split-modal');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function submitNewSplit() {
+            const input = document.getElementById('modal-split-input');
+            const newSplitName = input.value.trim();
+            if (newSplitName !== "") {
+                if (!userSplits.includes(newSplitName)) {
+                    userSplits.push(newSplitName);
+                    localStorage.setItem('gym_splits', JSON.stringify(userSplits));
+                    renderSplitsUI();
+                }
+                closeModal('split-modal');
+            }
+        }
+
+        function confirmResetSplits() {
+            showCustomConfirm("إزالة جميع الأيام", "هل تريد مسح جميع الأيام المضافة؟", () => {
+                userSplits = [];
+                localStorage.setItem('gym_splits', JSON.stringify(userSplits));
+                currentFilterSplit = 'الكل';
+                renderSplitsUI();
+                renderExercises();
+            });
+        }
+
+        function filterBySplit(splitName, btn) {
+            currentFilterSplit = splitName;
+            document.querySelectorAll('.split-chip').forEach(chip => chip.classList.remove('active'));
+            btn.classList.add('active');
+            renderExercises();
+        }
+
+        // Image Handling
+        [cameraInput, galleryInput].forEach(input => {
+            input.addEventListener('change', async function(e) {
+                if (e.target.files && e.target.files[0]) {
+                    selectedImageBase64 = await convertBase64(e.target.files[0]);
+                    imgPreview.src = selectedImageBase64;
+                    previewBox.style.display = 'block';
+                }
+            });
+        });
+
+        function triggerPRCelebration(exerciseName, weight) {
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+            }
+            showCustomAlert("🎉 رقم قياسي جديد (PR)!", `عاش جداً! كسرت رقمك القياسي في تمرين (${exerciseName}) بوزن ${weight} كجم! 🔥`);
+        }
+
+        // Form Submit
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('edit-id').value;
+            const name = document.getElementById('exercise-name').value;
+            const split = document.getElementById('exercise-split').value;
+            const weight = parseFloat(document.getElementById('exercise-weight').value);
+            const sets = parseInt(document.getElementById('exercise-sets').value) || 3;
+            const reps = parseInt(document.getElementById('exercise-reps').value) || 10;
+            const notes = document.getElementById('exercise-notes').value;
+            const currentDate = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+
+            let isPR = false;
+
+            if (id) {
+                const index = exercises.findIndex(ex => ex.id == id);
+                if (index !== -1) {
+                    const maxPreviousWeight = Math.max(...exercises[index].history.map(h => h.weight));
+                    if (weight > maxPreviousWeight) isPR = true;
+
+                    exercises[index].name = name;
+                    exercises[index].split = split;
+                    exercises[index].sets = sets;
+                    exercises[index].reps = reps;
+                    exercises[index].notes = notes;
+                    if (selectedImageBase64) exercises[index].image = selectedImageBase64;
+
+                    if (exercises[index].weight !== weight || exercises[index].reps !== reps) {
+                        exercises[index].weight = weight;
+                        exercises[index].history.push({ date: currentDate, weight: weight, sets: sets, reps: reps });
+                    }
+                }
+            } else {
+                isPR = true;
+                const newExercise = {
+                    id: Date.now(),
+                    name: name,
+                    split: split,
+                    weight: weight,
+                    sets: sets,
+                    reps: reps,
+                    notes: notes,
+                    image: selectedImageBase64 || 'https://via.placeholder.com/300x180/1e293b/94a3b8?text=بدون+صورة',
+                    startDate: currentDate,
+                    history: [{ date: currentDate, weight: weight, sets: sets, reps: reps }]
+                };
+                exercises.push(newExercise);
+            }
+
+            saveAndRender();
+            resetForm();
+            switchTab('list');
+
+            if (isPR) triggerPRCelebration(name, weight);
+            startTimerLogic();
+        });
+
+        function convertBase64(file) {
+            return new Promise((resolve, reject) => {
+                const fileReader = new FileReader();
+                fileReader.readAsDataURL(file);
+                fileReader.onload = () => resolve(fileReader.result);
+                fileReader.onerror = (error) => reject(error);
+            });
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('gym_exercises', JSON.stringify(exercises));
+            renderExercises();
+            updateStatsUI();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('stat-total-exercises').innerText = exercises.length;
+            
+            let maxWeight = 0;
+            let totalVolume = 0;
+
+            exercises.forEach(ex => {
+                if (ex.weight > maxWeight) maxWeight = ex.weight;
+                totalVolume += (ex.weight * (ex.sets || 3) * (ex.reps || 10));
+            });
+
+            document.getElementById('stat-max-weight').innerText = `${maxWeight} كجم`;
+            document.getElementById('stat-total-volume').innerText = `${totalVolume.toLocaleString()} كجم`;
+        }
+
+        function renderExercises() {
+            const searchQuery = document.getElementById('search-input').value.toLowerCase();
+            container.innerHTML = '';
+
+            let filtered = exercises.filter(ex => ex.name.toLowerCase().includes(searchQuery));
+            if (currentFilterSplit !== 'الكل') {
+                filtered = filtered.filter(ex => ex.split === currentFilterSplit);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color: var(--text-muted); margin-top: 40px; font-weight: 600;">لا يوجد تمارين مضافة هنا.</p>`;
+                return;
+            }
+
+            filtered.forEach(ex => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                const volume = ex.weight * (ex.sets || 3) * (ex.reps || 10);
+
+                card.innerHTML = `
+                    <img src="${ex.image}" class="card-img" alt="${ex.name}">
+                    <div class="card-body">
+                        <div class="card-header-flex">
+                            <div class="card-title">${ex.name}</div>
+                            <span class="day-tag">${ex.split || 'عام'}</span>
+                        </div>
+                        
+                        <div class="badges-group">
+                            <div class="weight-badge">🏋️ ${ex.weight} كجم</div>
+                            <div class="sets-badge">🔄 ${ex.sets || 3}×${ex.reps || 10} عدات</div>
+                            <div class="volume-badge">⚡ ${volume} كجم Vol</div>
+                        </div>
+
+                        <p class="notes">${ex.notes || 'لا يوجد ملاحظات.'}</p>
+
+                        <div class="chart-box">
+                            <canvas id="chart-${ex.id}"></canvas>
+                        </div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn-action btn-update" onclick="editExercise(${ex.id})">✏️ تعديل / رفع الوزن</button>
+                        <button class="btn-action btn-delete" onclick="deleteExercise(${ex.id})">🗑️ حذف</button>
+                    </div>
+                `;
+                container.appendChild(card);
+
+                setTimeout(() => renderChart(ex), 50);
+            });
+        }
+
+        function renderChart(ex) {
+            const ctx = document.getElementById(`chart-${ex.id}`);
+            if (!ctx) return;
+
+            if (chartInstances[ex.id]) chartInstances[ex.id].destroy();
+
+            const labels = ex.history.map(h => h.date);
+            const data = ex.history.map(h => h.weight);
+
+            chartInstances[ex.id] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'التطور بالأوزان (كجم)',
+                        data: data,
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#38bdf8'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function editExercise(id) {
+            const ex = exercises.find(item => item.id === id);
+            if (!ex) return;
+
+            document.getElementById('edit-id').value = ex.id;
+            document.getElementById('exercise-name').value = ex.name;
+            document.getElementById('exercise-split').value = ex.split || 'عام';
+            document.getElementById('exercise-weight').value = ex.weight;
+            document.getElementById('exercise-sets').value = ex.sets || 3;
+            document.getElementById('exercise-reps').value = ex.reps || 10;
+            document.getElementById('exercise-notes').value = ex.notes;
+            document.getElementById('form-title').innerText = `تعديل: ${ex.name}`;
+            document.getElementById('submit-btn').innerText = 'تحديث البيانات';
+
+            if(ex.image) {
+                imgPreview.src = ex.image;
+                previewBox.style.display = 'block';
+                selectedImageBase64 = ex.image;
+            }
+
+            switchTab('add');
+        }
+
+        function deleteExercise(id) {
+            showCustomConfirm("حذف التمرين", "هل أنت تأكد من حذف هذا التمرين بالكامل؟", () => {
+                exercises = exercises.filter(ex => ex.id !== id);
+                saveAndRender();
+            });
+        }
+
+        function resetForm() {
+            document.getElementById('edit-id').value = '';
+            document.getElementById('gym-form').reset();
+            document.getElementById('form-title').innerText = 'إضافة تمرين جديد';
+            document.getElementById('submit-btn').innerText = 'حفظ التمرين';
+            previewBox.style.display = 'none';
+            selectedImageBase64 = null;
+        }
+
+        // Export Backup JSON
+        function exportData() {
+            const dataObj = { exercises: exercises, splits: userSplits };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dataObj));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `gym_tracker_backup_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        // Import Backup JSON
+        function importData(event) {
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if(imported.exercises) {
+                        exercises = imported.exercises;
+                        userSplits = imported.splits || [];
+                    } else {
+                        exercises = imported;
+                    }
+                    localStorage.setItem('gym_splits', JSON.stringify(userSplits));
+                    renderSplitsUI();
+                    saveAndRender();
+                    showCustomAlert("نجاح", "تم استرجاع جميع البيانات بنجاح!");
+                } catch (err) {
+                    showCustomAlert("خطأ", "الملف المحدد غير صالح.");
+                }
+            };
+            fileReader.readAsText(event.target.files[0]);
+        }
+
+        // Initialize App
+        renderSplitsUI();
+        saveAndRender();
+    </script>
+</body>
+</html>
