@@ -18,6 +18,43 @@
 
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    // 1. منع كليك يمين (Right Click)
+    document.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+    });
+
+    // 2. منع اختصارات فتح الـ Inspect والتفتيش (F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U)
+    document.addEventListener('keydown', function (e) {
+        // منع مفتاح F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            return false;
+        }
+        // منع Ctrl+Shift+I أو Ctrl+Shift+J أو Ctrl+Shift+C
+        if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'J' || e.key === 'j' || e.key === 'C' || e.key === 'c')) {
+            e.preventDefault();
+            return false;
+        }
+        // منع Ctrl+U (عرض مصدر الصفحة)
+        if (e.ctrlKey && (e.key === 'U' || e.key === 'u')) {
+            e.preventDefault();
+            return false;
+        }
+    });
+
+    // 3. طريقة متقدمة لكشف لو حد فتح الـ DevTools وتحويله لصفحة تاني أو تنبيهه
+    (function () {
+        const threshold = 160;
+        const checkDevTools = function () {
+            if (window.outerWidth - window.innerWidth > threshold || window.outerHeight - window.innerHeight > threshold) {
+                // تقدر تحوله لصفحة تانية أو تمسح المحتوى
+                document.body.innerHTML = "<h1 style='text-align:center; margin-top:20vh; color:red;'>ممنوع فتح أدوات المطورين! 🚫</h1>";
+            }
+        };
+        setInterval(checkDevTools, 1000);
+    })();
+</script>
     <!-- Canvas Confetti for PR Celebrations -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
